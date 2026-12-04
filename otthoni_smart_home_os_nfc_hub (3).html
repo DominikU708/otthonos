@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OtthonOS • Otthon + Fűtés</title>
+<style>
+:root{
+  --bg:#10151c; --panel:#18202a; --line:#27323f; --text:#eef2f6; --mute:#8b98a8;
+  --warm:#ff9a3c; --cool:#4cc3ff; --ok:#6fdc8c; --lcd:#b9c7a8; --lcd-ink:#2a3326;
+  --case:#e9ecee; --case-edge:#c5cacf;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr) 380px;gap:20px;padding:20px;max-width:1500px;margin:auto}
+.side{display:flex;flex-direction:column;gap:6px;position:sticky;top:20px;align-self:start}
+.logo{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.logo i{width:42px;height:42px;border-radius:12px;background:var(--warm);display:grid;place-items:center;font-style:normal;font-size:22px}
+.side button.nav{text-align:left;padding:11px 14px;border-radius:12px;color:var(--mute)}
+.side button.nav.act{background:#2a2217;color:var(--warm);border:1px solid #6b4a22}
+.mid{display:grid;gap:20px;align-content:start}
+.right{position:sticky;top:20px;align-self:start}
+header{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+h1{font-size:22px;font-weight:700}
+h1 small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.clock{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill{padding:4px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mute)}
+.pill.on{color:var(--ok);border-color:#2f5a3b}
+section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
+.status{font-size:24px;font-weight:700;margin-bottom:4px}
+/* people */
+.people{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.person{border:1px solid var(--line);border-radius:14px;padding:12px;background:#141b24}
+.person.home{border-color:#6b4a22}
+.person b{font-size:17px}
+.person .since{font-size:12px;color:var(--mute);margin:2px 0 10px}
+.states{display:flex;flex-wrap:wrap;gap:6px}
+.states button{padding:5px 10px;border-radius:8px;background:#222d3a;font-size:13px;color:var(--mute)}
+.states button.act{background:var(--warm);color:#1b1206;font-weight:600}
+.states button.act.away{background:var(--cool);color:#05202e}
+.sim{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
+.sim button{padding:5px 12px;border-radius:99px;border:1px solid var(--line)}
+.sim button:hover{border-color:var(--warm)}
+/* thermostat */
+.thermo{display:flex;flex-direction:column;align-items:center}
+.device{width:100%;max-width:420px;background:linear-gradient(160deg,#f4f6f7,var(--case));border-radius:22px;padding:26px 26px 22px;
+  box-shadow:0 2px 0 #fff inset,0 -6px 0 var(--case-edge) inset,0 20px 40px rgba(0,0,0,.45);color:#333}
+.dev-row{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:center}
+.lcd{background:var(--lcd);border-radius:6px;padding:14px 12px 8px;border:3px solid #9aa78b;color:var(--lcd-ink);position:relative;height:150px;
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.25)}
+.lcd .big{font:700 54px/1 "Consolas","Courier New",monospace;letter-spacing:-2px;margin-top:10px}
+.lcd .big sup{font-size:18px;letter-spacing:0;vertical-align:top;margin-left:2px}
+.lcd .tag{position:absolute;bottom:8px;left:12px;font:700 11px Consolas,monospace}
+.lcd .flame{position:absolute;top:8px;right:10px;font-size:16px;opacity:.1}
+.lcd .flame.on{opacity:1}
+.lcd .set{position:absolute;top:8px;left:12px;font:700 12px Consolas,monospace}
+.keys{display:flex;flex-direction:column;gap:12px}
+.keys button{height:48px;border-radius:5px;background:linear-gradient(#d6d9dc,#b9bec3);font-size:26px;font-weight:700;color:#555;
+  box-shadow:0 2px 0 #8f959b,0 -1px 0 #fff inset}
+.keys button:active{transform:translateY(2px);box-shadow:0 0 0 #8f959b}
+.slide{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:2px}
+.sw{width:50px;height:26px;border-radius:13px;background:#cfd3d7;border:2px solid #aeb4b9;position:relative;cursor:pointer}
+.sw i{position:absolute;top:1px;left:2px;width:24px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
+.sw.comfort i{left:20px}
+.brand{text-align:right;font:italic 800 17px "Segoe UI",sans-serif;margin-top:14px;color:#222}
+.brand small{display:block;font:italic 10px "Segoe UI";color:#666}
+.ctrl{width:100%;max-width:420px;margin-top:16px;display:grid;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.seg{display:flex;background:#141b24;border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:8px;font-size:13px;color:var(--mute)}
+.seg button.act{background:#2b3847;color:var(--text)}
+.steps{display:flex;gap:10px;align-items:center}
+.steps button{width:30px;height:30px;border-radius:8px;background:#222d3a}
+.relay{display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:#3a4756}
+.dot.on{background:var(--warm);box-shadow:0 0 10px var(--warm)}
+/* bottom */
+.log li{list-style:none;display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.log li span:last-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.note{display:flex;gap:8px}
+.note input{flex:1;background:#141b24;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);font:inherit}
+.note button{background:var(--warm);color:#1b1206;font-weight:600;padding:0 16px;border-radius:10px}
+.msgs{margin-top:10px;font-size:14px;color:var(--mute)}
+.msgs div{padding:6px 0;display:flex;justify-content:space-between}
+.msgs button{color:var(--mute)}
+.stack{display:grid;gap:20px;align-content:start}
+@media(max-width:1250px){.app{grid-template-columns:1fr 380px}.side{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;position:static}.logo{margin:0 12px 0 0}}
+@media(max-width:900px){.app{grid-template-columns:1fr}.people,.two{grid-template-columns:1fr}.right{position:static}}
+@media(prefers-reduced-motion:reduce){.sw i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <div class="logo"><i>🏠</i><h1>OtthonOS<small>JT308 NFC hub</small></h1></div>
+    <button class="nav act" data-go="top">Kezdőlap</button>
+    <button class="nav" data-go="logSec">Napló &amp; Statisztika</button>
+    <button class="nav" data-go="noteSec">Családi Üzenőfal</button>
+    <button class="nav" data-go="adminSec">Admin Konzol</button>
+  </nav>
+
+  <main class="mid" id="top">
+    <header>
+      <div><div class="status" id="who">…</div><div style="color:var(--mute);font-size:13px" id="last"></div></div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <span class="pill on" id="usb">USB HID kész</span>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </header>
+    <section>
+      <h2>Családtagok &amp; vendégek</h2>
+      <div class="people" id="people"></div>
+      <div class="sim" id="sim">Kártyaérintés szimulálása:</div>
+      <div class="sim" style="border:0;margin-top:0;padding-top:8px">
+        <span>Csatorna:</span><input id="topic" style="background:#141b24;border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--text);width:230px" aria-label="Csatorna neve">
+        <button id="nfcBtn">📱 Olvasó mód (telefon)</button><button id="dispBtn">🖥 Kijelző mód (tablet)</button><span id="nfcMsg" style="flex-basis:100%"></span></div>
+    </section>
+    <div class="two">
+      <section id="logSec"><h2>Legutóbbi mozgások</h2><ul class="log" id="log"></ul></section>
+      <section id="noteSec">
+        <h2>Gyors üzenőfal</h2>
+        <div class="note"><input id="noteIn" placeholder="Új üzenet a következő érkezőnek…" maxlength="120"><button id="noteBtn">Kitűz</button></div>
+        <div class="msgs" id="msgs"></div>
+      </section>
+    </div>
+    <section id="adminSec" hidden>
+      <h2>Admin konzol • kártyák párosítása</h2>
+      <div class="sim" style="border:0;margin:0;padding:0" id="learn"></div>
+      <div id="learnMsg" style="margin-top:10px;font-size:13px;color:var(--mute)"></div>
+    </section>
+  </main>
+
+  <aside class="right">
+    <section class="thermo">
+      <h2 style="align-self:flex-start">Fűtés • nappali szobatermosztát</h2>
+      <div class="device" aria-label="Szobatermosztát">
+        <div class="dev-row">
+          <div class="lcd">
+            <div class="set" id="setLbl">BEÁLLÍTOTT 21.0°</div>
+            <div class="flame" id="flame">🔥</div>
+            <div class="big"><span id="room">20.0</span><sup>°C</sup></div>
+            <div class="tag">ROOM</div>
+          </div>
+          <div class="keys">
+            <button id="up" aria-label="Melegebb">+</button>
+            <button id="down" aria-label="Hidegebb">−</button>
+            <div class="slide"><span>☾</span><div class="sw" id="sw" role="switch" tabindex="0" aria-label="Komfort / takarék"><i></i></div><span>☀</span></div>
+          </div>
+        </div>
+        <div class="brand">COMPUTHERM<small>Thermo Control System</small></div>
+      </div>
+      <div class="ctrl">
+        <div class="row"><span>Működés</span>
+          <div class="seg" id="auto"><button data-v="1">Automata</button><button data-v="0">Kézi</button></div></div>
+        <div class="row"><span>Komfort</span>
+          <div class="steps"><button data-k="comfort" data-d="-5">−</button><b id="vComfort">21.5°</b><button data-k="comfort" data-d="5">+</button></div></div>
+        <div class="row"><span>Takarék</span>
+          <div class="steps"><button data-k="eco" data-d="-5">−</button><b id="vEco">17.0°</b><button data-k="eco" data-d="5">+</button></div></div>
+        <div class="row"><span>Érzékenység</span>
+          <div class="seg" id="hyst"><button data-v="0.1">±0,1</button><button data-v="0.2">±0,2</button><button data-v="0.3">±0,3</button><button data-v="0.5">±0,5</button></div></div>
+        <div class="row"><span>Kazán relé</span>
+          <div class="relay"><span class="dot" id="dot"></span><b id="relayTxt">KI</b></div></div>
+        <div class="row"><span>Szimuláció</span>
+          <div class="seg" id="simt"><button data-v="1">Gyors</button><button data-v="0">Valós idő</button></div></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={
+  get(k,d){try{const v=localStorage.getItem('otthonos_'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('otthonos_'+k,JSON.stringify(v))}catch(e){}}
+};
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+
+/* ---------- state (hőfok tized fokban, egész számként) ---------- */
+const members=[
+  {id:'dominik',name:'Dominik'},{id:'anya',name:'Anya'},{id:'apa',name:'Apa'},{id:'lili',name:'Lili'}
+];
+const states=[
+  {id:'home',label:'Otthon van',in:true},{id:'office',label:'Home Office',in:true},
+  {id:'dnd',label:'Ne zavarj',in:true},{id:'garden',label:'Kertben',in:true},
+  {id:'away',label:'Úton / távol',in:false},{id:'work',label:'Munkában',in:false},{id:'sleep',label:'Alszik',in:true}
+];
+let S=store.get('state',null)||{
+  people:Object.fromEntries(members.map(m=>[m.id,{s:'home',t:Date.now()}])),
+  comfort:215,eco:170,set:215,auto:1,hyst:2,fast:1,room:200,mode:'comfort',relay:0,log:[],notes:[]
+};
+S.people.apa&&!store.get('state',null)&&(S.people.apa={s:'away',t:Date.now()});
+const save=()=>store.set('state',S);
+const stOf=id=>states.find(s=>s.id===id);
+const isIn=p=>stOf(p.s).in;
+const anyHome=()=>members.some(m=>isIn(S.people[m.id]));
+
+function addLog(txt){S.log.unshift({t:Date.now(),txt});S.log=S.log.slice(0,8);save();renderLog()}
+
+/* ---------- people ---------- */
+function setPerson(id,sid,why){
+  const p=S.people[id];if(p.s===sid)return;
+  p.s=sid;p.t=Date.now();
+  addLog(members.find(m=>m.id===id).name+' → '+stOf(sid).label+(why?' ('+why+')':''));
+  applyAuto();render();
+}
+function renderPeople(){
+  $('people').innerHTML=members.map(m=>{
+    const p=S.people[m.id],inn=isIn(p);
+    const mins=Math.max(0,Math.round((Date.now()-p.t)/60000));
+    return `<div class="person ${inn?'home':''}">
+      <b>${m.name}</b>
+      <div class="since">${inn?'Itthon':'Távol'}: ${mins<1?'épp most':mins+' perce'}</div>
+      <div class="states">${states.map(s=>`<button data-m="${m.id}" data-s="${s.id}" class="${p.s===s.id?'act '+(s.in?'':'away'):''}">${s.label}</button>`).join('')}</div>
+    </div>`}).join('');
+  const names=members.filter(m=>isIn(S.people[m.id])).map(m=>m.name);
+  $('who').textContent=names.length?'Otthon van: '+names.join(', '):'Senki nincs otthon';
+  const last=[...S.log][0];
+  $('last').textContent=last?'Utolsó mozgás: '+last.txt+' ('+hm(last.t)+')':'Még nincs mozgás.';
+}
+$('people').onclick=e=>{const b=e.target.closest('button');if(b)setPerson(b.dataset.m,b.dataset.s,'kézzel')};
+$('sim').innerHTML+=members.map(m=>`<button data-m="${m.id}">${m.name}</button>`).join('')+'<button data-m="?">Ismeretlen kártya</button>';
+$('sim').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.m==='?'){addLog('Ismeretlen kártya az olvasón');return}
+  const p=S.people[b.dataset.m];
+  setPerson(b.dataset.m,isIn(p)?'away':'home','kártya');
+};
+function renderLog(){
+  $('log').innerHTML=S.log.length?S.log.map(l=>`<li><span>${l.txt}</span><span>${hm(l.t)}</span></li>`).join(''):'<li><span style="color:var(--mute)">Nincs még bejegyzés.</span></li>';
+}
+
+/* ---------- heating ---------- */
+const f=v=>(v/10).toFixed(1);
+function applyAuto(){
+  if(S.auto){
+    const m=anyHome()?'comfort':'eco';
+    if(m!==S.mode){S.mode=m;addLog('Fűtés: '+(m==='comfort'?'komfort':'takarék')+' (automata)')}
+  }
+  S.set=S.mode==='comfort'?S.comfort:S.eco;
+  save();
+}
+function renderHeat(){
+  $('room').textContent=f(S.room);
+  $('setLbl').textContent=(S.mode==='comfort'?'☀ ':'☾ ')+f(S.set)+'°';
+  $('flame').classList.toggle('on',!!S.relay);
+  $('sw').classList.toggle('comfort',S.mode==='comfort');
+  $('vComfort').textContent=f(S.comfort)+'°';$('vEco').textContent=f(S.eco)+'°';
+  $('dot').classList.toggle('on',!!S.relay);
+  $('relayTxt').textContent=S.relay?'BE (fűt)':'KI';
+  mark('auto',S.auto);mark('hyst',S.hyst/10);mark('simt',S.fast);
+}
+function mark(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('act',Number(b.dataset.v)===Number(v)))}
+function nudge(d){ // a kézi +/- az aktuális mód célhőfokát állítja
+  const k=S.mode==='comfort'?'comfort':'eco';
+  S[k]=Math.min(300,Math.max(50,S[k]+d));
+  applyAuto();renderHeat();
+}
+$('up').onclick=()=>nudge(5);$('down').onclick=()=>nudge(-5);
+function toggleMode(){
+  S.auto=0;S.mode=S.mode==='comfort'?'eco':'comfort';
+  addLog('Fűtés: '+(S.mode==='comfort'?'komfort':'takarék')+' (kézi)');
+  applyAuto();renderHeat();
+}
+$('sw').onclick=toggleMode;
+$('sw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMode()}};
+document.querySelector('.ctrl').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){S[b.dataset.k]=Math.min(300,Math.max(50,S[b.dataset.k]+Number(b.dataset.d)))}
+  else{const p=b.parentElement.id;
+    if(p==='auto'){S.auto=Number(b.dataset.v)}
+    if(p==='hyst'){S.hyst=Number(b.dataset.v)*10}
+    if(p==='simt'){S.fast=Number(b.dataset.v)}}
+  applyAuto();renderHeat();
+};
+/* hőmérséklet-szimuláció + kétpontos szabályozás hiszterézissel */
+setInterval(()=>{
+  const step=S.fast?1:0; // gyors: 0,1°/3 mp; valós: kb. 0,1°/2 perc
+  if(S.fast||Math.random()<.025){S.room+=S.relay?step||1:-(step||1)*(Math.random()<.5?1:0)}
+  S.room=Math.max(100,Math.min(320,S.room));
+  if(!S.relay&&S.room<=S.set-S.hyst){S.relay=1;addLog('Kazán BE ('+f(S.room)+'° → '+f(S.set)+'°)')}
+  else if(S.relay&&S.room>=S.set+S.hyst){S.relay=0;addLog('Kazán KI ('+f(S.room)+'°)')}
+  save();renderHeat();
+},3000);
+
+/* ---------- notes ---------- */
+function renderNotes(){
+  $('msgs').innerHTML=S.notes.length?S.notes.map((n,i)=>`<div><span>${n.replace(/</g,'&lt;')}</span><button data-i="${i}" aria-label="Törlés">✕</button></div>`).join(''):'Nincs aktív családi üzenet.';
+}
+$('noteBtn').onclick=()=>{const v=$('noteIn').value.trim();if(!v)return;S.notes.unshift(v);$('noteIn').value='';save();renderNotes()};
+$('noteIn').onkeydown=e=>{if(e.key==='Enter')$('noteBtn').click()};
+$('msgs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.notes.splice(Number(b.dataset.i),1);save();renderNotes()};
+
+/* ---------- USB HID kártyaolvasó (JT308): "UID + Enter" billentyűzetként érkezik ---------- */
+let buf='',tmr;
+const cards=store.get('cards',{}); // {"uid":"dominik"}
+let learning=null;
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='Enter'){
+    if(buf.length>=4&&learning){cards[buf]=learning;store.set('cards',cards);$('learnMsg').textContent='Kártya ('+buf+') párosítva: '+members.find(m=>m.id===learning).name;learning=null;buf='';return}
+    if(buf.length>=4){
+      const who=cards[buf];
+      if(who){const p=S.people[who];setPerson(who,isIn(p)?'away':'home','kártya')}
+      else addLog('Ismeretlen kártya: '+buf);
+    }
+    buf='';return;
+  }
+  if(e.key.length===1){buf+=e.key;clearTimeout(tmr);tmr=setTimeout(()=>buf='',400)}
+});
+
+/* ---------- telefon mint olvasó (Web NFC, Chrome Android) ---------- */
+function handleUID(uid){
+  if(learning){cards[uid]=learning;store.set('cards',cards);$('learnMsg').textContent='Kártya ('+uid+') párosítva: '+members.find(m=>m.id===learning).name;learning=null;return}
+  const who=cards[uid];
+  if(who){const p=S.people[who];setPerson(who,isIn(p)?'away':'home','telefon')}
+  else addLog('Ismeretlen kártya: '+uid);
+}
+async function startPhoneNfc(){
+  const msg=$('nfcMsg');
+  if(!('NDEFReader' in window)){msg.textContent='Ez a böngésző nem támogatja a Web NFC-t. Androidon Chrome kell, HTTPS vagy localhost oldalon.';return}
+  try{
+    const r=new NDEFReader();await r.scan();
+    r.onreading=e=>{if(e.serialNumber){navigator.vibrate&&navigator.vibrate(60);sendUID(e.serialNumber)}};
+    msg.textContent='Olvasó aktív: az érintések a csatornára mennek. Tartsd a képernyőt bekapcsolva és az oldalt előtérben.';
+    $('nfcBtn').hidden=true;
+  }catch(err){msg.textContent='Nem sikerült: '+err.message+' (engedélyezd az NFC-t a telefonon).'}
+}
+function topicName(){
+  let t=$('topic').value.trim();
+  if(!t){t='otthonos-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8);$('topic').value=t}
+  store.set('topic',t);return t}
+$('topic').value=store.get('topic','');if(!$('topic').value)topicName();
+async function sendUID(uid){
+  try{const r=await fetch('https://ntfy.sh/'+encodeURIComponent(topicName()),{method:'POST',body:'uid:'+uid});
+    if(!r.ok)throw 0;$('nfcMsg').textContent='Elküldve: '+uid}
+  catch(e){$('nfcMsg').textContent='Nem ment el a csatornára, helyben feldolgozom.';handleUID(uid)}
+}
+let es=null;
+function startDisplay(){
+  if(es)es.close();
+  es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topicName())+'/sse');
+  es.onopen=()=>{$('nfcMsg').textContent='Kijelző mód aktív, várom az olvasót a(z) „'+$('topic').value+'” csatornán.';$('dispBtn').hidden=true};
+  es.onmessage=ev=>{try{const d=JSON.parse(ev.data);
+    if(d.event==='message'&&/^uid:/.test(d.message||'')){const uid=d.message.slice(4);handleUID(uid);$('nfcMsg').textContent='Érkezett: '+uid+' ('+hm(Date.now())+')'}}catch(e){}};
+  es.onerror=()=>{$('nfcMsg').textContent='Kapcsolódás a csatornához… (újrapróbálom)'};
+}
+$('dispBtn').onclick=startDisplay;
+$('nfcBtn').onclick=startPhoneNfc;
+
+/* ---------- menü + admin ---------- */
+$('learn').innerHTML='Kártya párosítása:'+members.map(m=>`<button data-m="${m.id}">${m.name}</button>`).join('')+'<button data-m="">Párosítások törlése</button>';
+$('learn').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(!b.dataset.m){Object.keys(cards).forEach(k=>delete cards[k]);store.set('cards',cards);$('learnMsg').textContent='Törölve.';return}
+  learning=b.dataset.m;$('learnMsg').textContent='Érintsd az olvasóhoz a kártyát ('+members.find(m=>m.id===learning).name+')…'};
+document.querySelector('.side').onclick=e=>{const b=e.target.closest('.nav');if(!b)return;
+  document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('act',n===b));
+  $('adminSec').hidden=b.dataset.go!=='adminSec';
+  $(b.dataset.go).scrollIntoView({behavior:'smooth',block:'start'})};
+
+/* ---------- init ---------- */
+setInterval(()=>{const d=new Date();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())},500);
+setInterval(renderPeople,30000);
+applyAuto();renderPeople();renderLog();renderNotes();renderHeat();
+</script>
+</body>
+</html>
