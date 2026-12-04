@@ -131,6 +131,9 @@ h2{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
       <h2>Admin konzol • kártyák párosítása</h2>
       <div class="sim" style="border:0;margin:0;padding:0" id="learn"></div>
       <div id="learnMsg" style="margin-top:10px;font-size:13px;color:var(--mute)"></div>
+      <h2 style="margin-top:18px">Személyes linkek (saját telefonra)</h2>
+      <div id="links" style="display:grid;gap:8px"></div>
+      <div style="font-size:12px;color:var(--mute);margin-top:8px">Küldd el mindenkinek a saját linkjét, és kérd meg, hogy tegye a kezdőképernyőre. Ne oszd meg nyilvánosan, mert benne van a csatorna neve.</div>
     </section>
   </main>
 
@@ -172,6 +175,30 @@ h2{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}
 </div>
 
 <script>
+const PQ=new URLSearchParams(location.search);
+if(PQ.get('en')){
+  /* ---------- személyes mód: egy családtag telefonja ---------- */
+  const id=PQ.get('en'),topic=PQ.get('csat')||'';
+  const names={dominik:'Dominik',anya:'Anya',apa:'Apa',lili:'Lili'};
+  const nm=names[id]||id;
+  document.title='OtthonOS • '+nm;
+  document.body.innerHTML=`<div style="min-height:100vh;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;max-width:420px;margin:auto">
+    <div style="font-size:15px;color:var(--mute)">OtthonOS</div>
+    <div style="font-size:34px;font-weight:700">Szia, ${nm.replace(/</g,'')}!</div>
+    <button id="pIn" style="padding:26px;border-radius:18px;background:var(--warm);color:#1b1206;font-size:24px;font-weight:700">🏠 Hazaértem</button>
+    <button id="pOut" style="padding:26px;border-radius:18px;background:#222d3a;font-size:24px;font-weight:700">🚶 Elmentem</button>
+    <div id="pMsg" style="min-height:22px;color:var(--mute)"></div></div>`;
+  const send=async v=>{
+    const m=document.getElementById('pMsg');
+    if(!topic){m.textContent='Hiányzik a csatorna a linkből.';return}
+    try{const r=await fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:'me:'+id+':'+v});
+      if(!r.ok)throw 0;navigator.vibrate&&navigator.vibrate(60);
+      const d=new Date();m.textContent=(v==='home'?'Hazaérkeztél':'Elmentél')+' ('+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+')'}
+    catch(e){m.textContent='Nem sikerült elküldeni. Van internet?'}};
+  document.getElementById('pIn').onclick=()=>send('home');
+  document.getElementById('pOut').onclick=()=>send('away');
+}else{
+
 const $=id=>document.getElementById(id);
 const store={
   get(k,d){try{const v=localStorage.getItem('otthonos_'+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -325,7 +352,11 @@ async function startPhoneNfc(){
   if(!('NDEFReader' in window)){msg.textContent='Ez a böngésző nem támogatja a Web NFC-t. Androidon Chrome kell, HTTPS vagy localhost oldalon.';return}
   try{
     const r=new NDEFReader();await r.scan();
-    r.onreading=e=>{if(e.serialNumber){navigator.vibrate&&navigator.vibrate(60);sendUID(e.serialNumber)}};
+    r.onreading=e=>{
+      const recs=(e.message&&e.message.records||[]).length;
+      if(e.serialNumber){navigator.vibrate&&navigator.vibrate(60);$('nfcMsg').textContent='Beolvasva: '+e.serialNumber+' ('+recs+' NDEF rekord)';sendUID(e.serialNumber)}
+      else $('nfcMsg').textContent='Kártya észlelve, de nincs azonosítója (valószínűleg nem alkalmas).'};
+    r.onreadingerror=()=>{$('nfcMsg').textContent='Kártya észlelve, de nem olvasható (nem NDEF-formátumú vagy védett). Próbálj másikat.'};
     msg.textContent='Olvasó aktív: az érintések a csatornára mennek. Tartsd a képernyőt bekapcsolva és az oldalt előtérben.';
     $('nfcBtn').hidden=true;
   }catch(err){msg.textContent='Nem sikerült: '+err.message+' (engedélyezd az NFC-t a telefonon).'}
@@ -346,6 +377,8 @@ function startDisplay(){
   es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topicName())+'/sse');
   es.onopen=()=>{$('nfcMsg').textContent='Kijelző mód aktív, várom az olvasót a(z) „'+$('topic').value+'” csatornán.';$('dispBtn').hidden=true};
   es.onmessage=ev=>{try{const d=JSON.parse(ev.data);
+    const mm=d.event==='message'&&/^me:(\w+):(home|away)$/.exec(d.message||'');
+    if(mm&&S.people[mm[1]]){setPerson(mm[1],mm[2],'telefon');$('nfcMsg').textContent='Érkezett: '+mm[1]+' → '+mm[2]+' ('+hm(Date.now())+')'}
     if(d.event==='message'&&/^uid:/.test(d.message||'')){const uid=d.message.slice(4);handleUID(uid);$('nfcMsg').textContent='Érkezett: '+uid+' ('+hm(Date.now())+')'}}catch(e){}};
   es.onerror=()=>{$('nfcMsg').textContent='Kapcsolódás a csatornához… (újrapróbálom)'};
 }
@@ -362,10 +395,20 @@ document.querySelector('.side').onclick=e=>{const b=e.target.closest('.nav');if(
   $('adminSec').hidden=b.dataset.go!=='adminSec';
   $(b.dataset.go).scrollIntoView({behavior:'smooth',block:'start'})};
 
+function renderLinks(){
+  const base=location.origin+location.pathname,t=encodeURIComponent(topicName());
+  $('links').innerHTML=members.map(m=>{const u=base+'?en='+m.id+'&csat='+t;
+    return `<div class="note"><span style="width:70px;align-self:center">${m.name}</span><input readonly value="${u}" aria-label="${m.name} linkje"><button data-u="${u}">Másol</button></div>`}).join('');}
+$('links').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  navigator.clipboard.writeText(b.dataset.u).then(()=>b.textContent='Kész',()=>{b.previousElementSibling.select()})};
+$('topic').addEventListener('change',renderLinks);
+renderLinks();
+
 /* ---------- init ---------- */
 setInterval(()=>{const d=new Date();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())},500);
 setInterval(renderPeople,30000);
 applyAuto();renderPeople();renderLog();renderNotes();renderHeat();
+}
 </script>
 </body>
 </html>
